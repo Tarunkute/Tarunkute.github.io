@@ -343,8 +343,9 @@ const scrollLineBottom = document.getElementById("scroll-line-bottom");
 function updateScrollLine() {
   const docHeight = document.documentElement.scrollHeight - window.innerHeight;
   const scrollPercent = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
-  scrollLine.style.width = scrollPercent + "%";
-  scrollLineBottom.style.width = scrollPercent + "%";
+  const progress = `scaleX(${scrollPercent / 100})`;
+  scrollLine.style.transform = progress;
+  scrollLineBottom.style.transform = progress;
 }
 window.addEventListener("scroll", updateScrollLine, { passive: true });
 window.addEventListener("resize", updateScrollLine);
@@ -391,3 +392,160 @@ if (form) {
     form.reset();
   });
 }
+
+// Service details modal
+const serviceDetails = {
+  java: {
+    title: "Java Development",
+    description: "Secure, scalable backend systems built with Java.",
+    points: [
+      "REST APIs for web and mobile apps",
+      "Database-connected applications using Hibernate",
+      "Clean, well-structured code using design patterns",
+    ],
+    tags: ["Core Java", "Spring Boot", "Hibernate", "REST"],
+  },
+  web: {
+    title: "Web Development",
+    description: "Fast, responsive websites that look good on every screen.",
+    points: [
+      "Personal, portfolio or small business websites",
+      "Mobile-friendly layouts",
+      "Interactive features such as forms, animations and filters",
+    ],
+    tags: ["HTML", "CSS", "JavaScript"],
+  },
+  database: {
+    title: "Database Development",
+    description: "Well-organised data that is easy to store, find and update.",
+    points: [
+      "Database design (tables and relationships)",
+      "Queries for reports and searching",
+      "Connecting the database to Java or Python apps",
+    ],
+    tags: ["MySQL", "Oracle", "SQL"],
+  },
+};
+
+const serviceModal = document.getElementById("service-modal");
+const serviceModalContent = serviceModal.querySelector(".service-modal__content");
+const serviceModalTitle = document.getElementById("service-modal-title");
+const serviceModalDescription = serviceModal.querySelector(
+  ".service-modal__description"
+);
+const serviceModalPoints = serviceModal.querySelector(".service-modal__points");
+const serviceModalTags = serviceModal.querySelector(".service-modal__tags");
+const serviceModalClose = serviceModal.querySelector(".service-modal__close");
+const serviceModalContact = serviceModal.querySelector(".service-modal__contact");
+let serviceModalOpener = null;
+let previousBodyOverflow = "";
+let previousDocumentOverflow = "";
+
+function closeServiceModal() {
+  if (!serviceModal.classList.contains("is-open")) return;
+
+  serviceModal.classList.remove("is-open");
+  serviceModal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = previousBodyOverflow;
+  document.documentElement.style.overflow = previousDocumentOverflow;
+  if (serviceModalOpener) serviceModalOpener.focus();
+  serviceModalOpener = null;
+}
+
+document.querySelectorAll(".services-list .read[data-service]").forEach((link) => {
+  link.addEventListener("click", (event) => {
+    const details = serviceDetails[link.dataset.service];
+    if (!details) return;
+
+    event.preventDefault();
+    serviceModalOpener = link;
+    serviceModalTitle.textContent = details.title;
+    serviceModalDescription.textContent = details.description;
+    serviceModalPoints.replaceChildren();
+    serviceModalTags.replaceChildren();
+
+    details.points.forEach((point) => {
+      const item = document.createElement("li");
+      item.textContent = point;
+      serviceModalPoints.appendChild(item);
+    });
+
+    details.tags.forEach((tag) => {
+      const item = document.createElement("span");
+      item.className = "service-modal__tag";
+      item.textContent = tag;
+      serviceModalTags.appendChild(item);
+    });
+
+    previousBodyOverflow = document.body.style.overflow;
+    previousDocumentOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    serviceModal.setAttribute("aria-hidden", "false");
+    serviceModal.classList.add("is-open");
+    serviceModalClose.focus();
+  });
+});
+
+serviceModalClose.addEventListener("click", closeServiceModal);
+serviceModalContact.addEventListener("click", closeServiceModal);
+serviceModal.addEventListener("click", (event) => {
+  if (event.target === serviceModal) closeServiceModal();
+});
+
+document.addEventListener("keydown", (event) => {
+  if (!serviceModal.classList.contains("is-open")) return;
+
+  if (event.key === "Escape") {
+    closeServiceModal();
+    return;
+  }
+
+  if (event.key !== "Tab") return;
+  const focusableElements = serviceModalContent.querySelectorAll(
+    'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  );
+  const firstElement = focusableElements[0];
+  const lastElement = focusableElements[focusableElements.length - 1];
+
+  if (event.shiftKey && document.activeElement === firstElement) {
+    event.preventDefault();
+    lastElement.focus();
+  } else if (!event.shiftKey && document.activeElement === lastElement) {
+    event.preventDefault();
+    firstElement.focus();
+  }
+});
+
+const themeToggle = document.getElementById("theme-toggle");
+const themeToggleIcon = themeToggle.querySelector(".theme-toggle__icon");
+let themeTransitionRunning = false;
+
+function applyTheme(isLightMode) {
+  document.body.classList.toggle("light-theme", isLightMode);
+  document.documentElement.classList.toggle("light-theme", isLightMode);
+  themeToggle.setAttribute("aria-pressed", String(isLightMode));
+  themeToggle.setAttribute(
+    "aria-label",
+    `Switch to ${isLightMode ? "dark" : "light"} mode`
+  );
+  themeToggleIcon.textContent = isLightMode ? "☾" : "☼";
+}
+
+themeToggle.addEventListener("click", () => {
+  if (themeTransitionRunning) return;
+
+  const isLightMode = !document.body.classList.contains("light-theme");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    applyTheme(isLightMode);
+    return;
+  }
+
+  themeTransitionRunning = true;
+  document.body.classList.add("theme-transitioning");
+  applyTheme(isLightMode);
+  window.setTimeout(() => {
+    document.body.classList.remove("theme-transitioning");
+    themeTransitionRunning = false;
+  }, 1500);
+});
